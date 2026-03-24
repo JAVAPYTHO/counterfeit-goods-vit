@@ -78,25 +78,40 @@
 
 ## 5. 可视化展示（直接展示）
 
-### 5.1 Baseline 对比
+### 5.1 ROC 对比
 
 <p align="center">
-  <img src="checkpoints/baseline/visualization_results/comparison/comparison_acc.png" width="48%" />
-  <img src="checkpoints/baseline/visualization_results/comparison/comparison_loss.png" width="48%" />
+  <img src="assets/figures/showcase/01_roc_curve_comparison.png" width="78%" />
 </p>
 
-### 5.2 可解释性对比（真货 vs 假货）
+### 5.2 分类别识别准确率
 
 <p align="center">
-  <img src="checkpoints/improved/visualization_results/model_interpretability/comparison/real_vs_fake_gradcam_comparison.png" width="48%" />
-  <img src="checkpoints/improved/visualization_results/model_interpretability/comparison/real_vs_fake_attention_comparison.png" width="48%" />
+  <img src="assets/figures/showcase/02_per_category_accuracy.png" width="78%" />
 </p>
 
-### 5.3 分析图（消融 / 敏感性）
+### 5.3 消融实验结果
 
 <p align="center">
-  <img src="checkpoints/improved/visualization_results/ablation/experiment_abcd_comparison.png" width="48%" />
-  <img src="checkpoints/improved/visualization_results/sensitivity/sensitivity_tornado_chart.png" width="48%" />
+  <img src="assets/figures/showcase/03_ablation_study_results.png" width="78%" />
+</p>
+
+### 5.4 验证准确率对比（版本 A）
+
+<p align="center">
+  <img src="assets/figures/showcase/04_validation_accuracy_comparison_a.png" width="78%" />
+</p>
+
+### 5.5 验证准确率对比（版本 B）
+
+<p align="center">
+  <img src="assets/figures/showcase/05_validation_accuracy_comparison_b.png" width="78%" />
+</p>
+
+### 5.6 GL-ViT 训练/验证曲线
+
+<p align="center">
+  <img src="assets/figures/showcase/06_glvit_training_validation_curves.png" width="78%" />
 </p>
 
 ---
