@@ -1,67 +1,52 @@
 # 基于 Vision Transformer 的假冒伪劣商品识别
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" />
-  <img src="https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" />
-  <img src="https://img.shields.io/badge/Architecture-Local--Global%20ViT-0EA5E9?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Task-Counterfeit%20Detection-10B981?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" />
+  <img src="https://img.shields.io/badge/Model-Local--Global%20ViT-0EA5E9?style=flat-square" />
+  <img src="https://img.shields.io/badge/Task-Counterfeit%20Detection-10B981?style=flat-square" />
 </p>
 
-> 一个面向商品真伪识别（Counterfeit Detection）的 ViT 工程化项目，覆盖 Baseline 对照、改进模型、可解释性可视化、消融分析与敏感性分析。
+这个项目聚焦于**假冒伪劣商品识别**。核心思路是在 ViT 基础上做局部-全局注意力建模，让模型不仅能给出“真/假”判断，还能给出可解释的视觉证据（Attention / Grad-CAM / t-SNE）。
 
 ---
 
-## 1. 项目亮点
+## 1. 我们具体做了什么
 
-- 面向真实业务场景：真假商品识别与风险筛查。
-- 完整实验闭环：训练、评估、分析、可视化、报告。
-- 模型体系完整：
-  - Baseline：`ResNet50` / `EfficientNet-B0` / `ViT-B/16`
-  - Improved：`LocalGlobalViT`
-- 提供可解释性图谱：Grad-CAM、Attention、t-SNE、真/假对比。
-- 已完成工程结构规范化：`models/`、`analysis/`、`visualization/`、`reports/`、`docs/guides/`。
+- 做了 Baseline 对照：`ResNet50`、`EfficientNet-B0`、`ViT-B/16`
+- 实现了改进模型：`LocalGlobalViT`
+- 做了完整实验链路：训练、评估、消融、敏感性分析
+- 做了可解释性可视化：注意力图、热力图、真伪对比图、特征分布图
+- 对工程目录做了规范化重构，便于后续长期维护和 GitHub 展示
 
 ---
 
-## 2. 任务背景
+## 2. 模型架构图（矢量图）
 
-在电商与供应链场景中，假冒伪劣商品识别不仅要求高准确率，还要求：
-
-1. **可解释**：为什么判定为真/假，需要可视化证据；
-2. **可复现**：训练和分析流程可重复；
-3. **可维护**：目录结构与结果资产规范化，便于长期迭代。
-
-本项目围绕上述目标设计。
-
----
-
-## 3. 模型架构（矢量渲染）
-
-下面是 Local-Global ViT 的架构示意图（SVG 矢量图，可无损缩放，适合论文/汇报/仓库展示）：
+### 2.1 Local-Global ViT 架构
 
 <p align="center">
   <img src="assets/figures/local_global_vit_architecture.svg" width="96%" alt="Local-Global ViT Architecture" />
 </p>
 
-### 架构要点
+这个版本的架构图是 SVG 矢量格式，适合直接用于 README、汇报或论文草图。
 
-- `Patch Embedding`：将图像划分为 patch token 序列。
-- `Local Token Selection`：基于重要性进行 Top-K 保留（如 `keep_ratio=0.25`）。
-- `Local-Global Transformer`：融合全局依赖与局部细节关注。
-- `Head`：输出真/假概率与置信度。
+### 2.2 项目流程总览（从数据到产出）
+
+<p align="center">
+  <img src="assets/figures/project_pipeline.svg" width="96%" alt="Project Pipeline" />
+</p>
 
 ---
 
-## 4. 方法与实验设计
+## 3. 方法与实验设计
 
-### 4.1 Baseline
-
+### Baseline
 - ResNet50
 - EfficientNet-B0
 - ViT-B/16
 
-### 4.2 Improved（A/B/C/D）
-
+### Improved（A/B/C/D）
 - **ExpA**：原生 ViT + 基础增强（基线）
 - **ExpB**：原生 ViT + 强增强（Mixup/CutMix）
 - **ExpC**：LocalGlobalViT + 基础增强
@@ -69,9 +54,9 @@
 
 ---
 
-## 5. 结果总览（来自当前仓库指标文件）
+## 4. 当前实验结果（来自仓库指标文件）
 
-### 5.1 Baseline（best_val_acc）
+### 4.1 Baseline（best_val_acc）
 
 | 模型 | best_val_acc |
 |---|---:|
@@ -79,7 +64,7 @@
 | EfficientNet-B0 | 95.95% |
 | ViT-B/16 | **96.81%** |
 
-### 5.2 Improved（best_val_acc）
+### 4.2 Improved（best_val_acc）
 
 | 实验 | 模型设置 | best_val_acc |
 |---|---|---:|
@@ -87,47 +72,47 @@
 | ExpC | LocalGlobalViT + 基础增强 | 94.70% |
 | ExpD | LocalGlobalViT + 强增强 | **96.03%** |
 
-> 注：你可以持续更新 `checkpoints/*_metrics.json`，并同步刷新此表格。
+> 说明：这些数字会随着你继续训练而变化，建议每次里程碑更新 README 的结果表。
 
 ---
 
-## 6. 可视化展示（建议放入仓库并在 README 直连）
+## 5. 可视化展示（直接展示）
 
-### 6.1 Baseline 对比图
+### 5.1 Baseline 对比
 
-```markdown
-![Baseline Accuracy](checkpoints/baseline/visualization_results/comparison/comparison_acc.png)
-![Baseline Loss](checkpoints/baseline/visualization_results/comparison/comparison_loss.png)
-```
+<p align="center">
+  <img src="checkpoints/baseline/visualization_results/comparison/comparison_acc.png" width="48%" />
+  <img src="checkpoints/baseline/visualization_results/comparison/comparison_loss.png" width="48%" />
+</p>
 
-### 6.2 可解释性图
+### 5.2 可解释性对比（真货 vs 假货）
 
-```markdown
-![GradCAM Comparison](checkpoints/improved/visualization_results/model_interpretability/comparison/real_vs_fake_gradcam_comparison.png)
-![Attention Comparison](checkpoints/improved/visualization_results/model_interpretability/comparison/real_vs_fake_attention_comparison.png)
-```
+<p align="center">
+  <img src="checkpoints/improved/visualization_results/model_interpretability/comparison/real_vs_fake_gradcam_comparison.png" width="48%" />
+  <img src="checkpoints/improved/visualization_results/model_interpretability/comparison/real_vs_fake_attention_comparison.png" width="48%" />
+</p>
 
-### 6.3 分析图（消融/敏感性）
+### 5.3 分析图（消融 / 敏感性）
 
-```markdown
-![Ablation](checkpoints/improved/visualization_results/ablation/experiment_abcd_comparison.png)
-![Sensitivity](checkpoints/improved/visualization_results/sensitivity/sensitivity_tornado_chart.png)
-```
+<p align="center">
+  <img src="checkpoints/improved/visualization_results/ablation/experiment_abcd_comparison.png" width="48%" />
+  <img src="checkpoints/improved/visualization_results/sensitivity/sensitivity_tornado_chart.png" width="48%" />
+</p>
 
 ---
 
-## 7. 项目结构（重构后）
+## 6. 项目结构（重构后）
 
 ```text
 proj/
 ├── improved/
-│   ├── models/                    # 模型与训练组件
+│   ├── models/                    # 模型与训练核心组件
 │   ├── visualization/             # 可解释性可视化脚本
 │   ├── analysis/                  # 分析脚本
 │   ├── reports/                   # 报告与图表生成
-│   ├── docs/guides/               # 实验/部署文档
-│   ├── train_improved_vit.py      # 主训练入口
-│   └── train_optimal.py           # 最优配置入口
+│   ├── docs/guides/               # 实验、部署、调参文档
+│   ├── train_improved_vit.py
+│   └── train_optimal.py
 ├── checkpoints/
 │   ├── baseline/
 │   │   └── visualization_results/
@@ -135,24 +120,25 @@ proj/
 │       └── visualization_results/
 ├── assets/
 │   └── figures/
-│       └── local_global_vit_architecture.svg
+│       ├── local_global_vit_architecture.svg
+│       └── project_pipeline.svg
 ├── requirements.txt
 └── README.md
 ```
 
 ---
 
-## 8. 环境安装
+## 7. 环境安装
 
 ```bash
 pip install -r requirements.txt
 ```
 
-建议：`Python 3.9+`。
+建议 Python 版本：`3.9+`
 
 ---
 
-## 9. 快速开始
+## 8. 快速开始
 
 ```bash
 cd improved
@@ -170,9 +156,25 @@ python run_hparam_analysis.py --mode both
 python ablation_study.py --experiment C
 ```
 
+### 8.1 三步复现（最常用）
+
+```bash
+# 1) 训练最佳实验
+cd improved && python train_optimal.py
+
+# 2) 生成对比分析
+python analyze_training_results.py
+
+# 3) 生成可解释性对比图
+python visualization/visualize_comparison.py \
+  --ckpt ../checkpoints/improved/local_global_vit_expD_best.pth \
+  --real-image path/to/real.jpg \
+  --fake-image path/to/fake.jpg
+```
+
 ---
 
-## 10. 可视化命令
+## 9. 可视化命令
 
 ```bash
 cd improved
@@ -184,7 +186,7 @@ python visualization/visualize_tsne.py --ckpt ../checkpoints/improved/local_glob
 
 ---
 
-## 11. 结果资产规范
+## 10. 结果资产规范
 
 - Baseline 图表：`checkpoints/baseline/visualization_results/`
 - Improved 图表：`checkpoints/improved/visualization_results/`
@@ -195,18 +197,39 @@ python visualization/visualize_tsne.py --ckpt ../checkpoints/improved/local_glob
 
 ---
 
-## 12. GitHub 发布建议
+## 11. 使用与发布建议
 
-1. 保持 README 中路径与命令可直接使用。
-2. 大权重文件建议走 Release 或对象存储，不直接提交主仓库。
-3. 推荐 Topics：
-   - `vision-transformer`
-   - `counterfeit-detection`
-   - `pytorch`
-   - `model-interpretability`
+1. 如果仓库准备公开，建议把大模型权重放到 Release 或对象存储，README 保留下载链接。
+2. 每次核心实验更新后，同步更新结果表和展示图，保持主页信息一致。
+3. 建议配置 GitHub Topics：`vision-transformer`、`counterfeit-detection`、`model-interpretability`、`pytorch`。
 
 ---
 
-## 13. 免责声明
+## 12. Roadmap
 
-本项目用于研究与工程实践，请确保数据与部署符合相关法律法规及平台规范。
+- [x] Baseline/Improved 训练流程打通
+- [x] 可解释性可视化（Attention / Grad-CAM / t-SNE）
+- [x] 结果资产目录规范化
+- [ ] 自动化实验报告汇总（单命令导出）
+- [ ] 更完整的部署样例（API + 推理性能基准）
+
+---
+
+## 13. Citation
+
+如果这个项目对你的研究或工程有帮助，欢迎引用（可按需替换作者与年份）：
+
+```text
+@misc{localglobalvit_counterfeit_2026,
+  title={Counterfeit Commodity Recognition with Local-Global Vision Transformer},
+  author={Project Contributors},
+  year={2026},
+  howpublished={\url{https://github.com/JAVAPYTHO/vit}}
+}
+```
+
+---
+
+## 14. 免责声明
+
+本项目用于研究与工程实践，请确保数据使用与部署符合相关法律法规及平台规范。
