@@ -96,13 +96,13 @@
   <img src="assets/figures/showcase/03_ablation_study_results.png" width="78%" />
 </p>
 
-### 5.4 验证准确率对比（版本 A）
+### 5.4 验证准确率对比（曲线一）
 
 <p align="center">
   <img src="assets/figures/showcase/04_validation_accuracy_comparison_a.png" width="78%" />
 </p>
 
-### 5.5 验证准确率对比（版本 B）
+### 5.5 验证准确率对比（曲线二）
 
 <p align="center">
   <img src="assets/figures/showcase/05_validation_accuracy_comparison_b.png" width="78%" />
@@ -113,6 +113,16 @@
 <p align="center">
   <img src="assets/figures/showcase/06_glvit_training_validation_curves.png" width="78%" />
 </p>
+
+### 5.7 图表解读（关键结论）
+
+- **ROC 对比图**：GL-ViT 曲线整体更贴近左上角，说明在不同阈值下具备更稳定的检出能力。
+- **分类别准确率图**：在多数品类上，改进模型相对基线模型有一致性提升，体现了局部细节建模的价值。
+- **消融结果图**：引入局部模块与增强策略后，精度与 F1 的整体趋势更优，验证了改进方向有效。
+- **验证准确率曲线**：GL-ViT 在中后期训练阶段保持更高且更平稳的验证准确率，泛化表现更好。
+- **训练/验证双曲线**：训练与验证趋势一致，未出现明显异常分叉，可作为当前训练稳定性的佐证。
+
+> 说明：图表用于展示模型行为与改进趋势，最终结论应结合多次重复实验与统计检验结果共同给出。
 
 ---
 
@@ -217,6 +227,8 @@ python visualization/visualize_tsne.py --ckpt ../checkpoints/improved/local_glob
 1. 如果仓库准备公开，建议把大模型权重放到 Release 或对象存储，README 保留下载链接。
 2. 每次核心实验更新后，同步更新结果表和展示图，保持主页信息一致。
 3. 建议配置 GitHub Topics：`vision-transformer`、`counterfeit-detection`、`model-interpretability`、`pytorch`。
+4. 建议在 Issue 模板中明确：复现实验环境、数据划分方式、随机种子和日志提交规范。
+5. 建议固定一个“主结果快照”版本（如 v1.0），避免读者因持续训练导致结果理解偏差。
 
 ---
 
