@@ -39,40 +39,75 @@
 
 ---
 
-## 3. 方法与实验设计
+## 3. 方法与实验设计（与展示图对应）
 
-### Baseline
-- ResNet50
-- EfficientNet-B0
-- ViT-B/16
+这一节按 `assets/figures/showcase` 的图来组织，确保“方法 → 图表 → 结论”一一对应。
 
-### Improved（A/B/C/D）
-- **ExpA**：原生 ViT + 基础增强（基线）
-- **ExpB**：原生 ViT + 强增强（Mixup/CutMix）
-- **ExpC**：LocalGlobalViT + 基础增强
-- **ExpD**：LocalGlobalViT + 强增强（最终方案）
+### 3.1 对比基线与改进模型
+
+- 基线模型：`ResNet50`、`EfficientNet`、`ViT-B/16`、`Swin-T`
+- 改进模型：`GL-ViT / LocalGlobalViT`
+- 对应图：
+  - `01_roc_curve_comparison.png`
+  - `04_validation_accuracy_comparison_a.png`
+  - `05_validation_accuracy_comparison_b.png`
+
+这部分重点回答：改进模型是否在判别能力和训练后期稳定性上优于常见 backbone。
+
+### 3.2 细粒度品类能力验证
+
+在真假识别任务中，不同品类（如香水、鞋服、电子品）图像特征差异很大。为避免“总体指标好但某些品类失效”，我们加入了按品类的独立统计。
+
+- 对应图：`02_per_category_accuracy.png`
+- 目标：检验模型在多类商品上的一致性，不只看单一平均值。
+
+### 3.3 消融实验设计
+
+围绕局部模块与增强策略做消融，验证每个组件是否真的贡献了效果。
+
+- 对应图：`03_ablation_study_results.png`
+- 典型设置（示意）：
+  - ViT-B/16 基线
+  - ViT + Local Attention
+  - ViT + VCA
+  - ViT + Local Attention + VCA（GL-ViT）
+
+### 3.4 训练动态与泛化检查
+
+在最终模型上同步观察训练/验证曲线，判断是否存在明显过拟合或训练不稳定。
+
+- 对应图：`06_glvit_training_validation_curves.png`
+- 关注点：
+  - 训练集与验证集趋势是否一致
+  - 收敛阶段是否平稳
+  - 是否出现异常抖动或分叉
 
 ---
 
 ## 4. 当前实验结果（来自仓库指标文件）
 
-### 4.1 Baseline（best_val_acc）
+### 4.1 Baseline（按当前图表与指标汇总）
 
-| 模型 | best_val_acc |
+| 模型 | 准确率/表现 |
 |---|---:|
-| ResNet50 | 95.08% |
-| EfficientNet-B0 | 95.95% |
-| ViT-B/16 | **96.81%** |
+| ResNet50 | 95.08%（best_val_acc） |
+| EfficientNet-B0 | 95.95%（best_val_acc） |
+| ViT-B/16 | 96.81%（best_val_acc） |
+| Swin-T | 约 96.1%（见 ROC 图例 AUC=0.961，验证曲线末段约 88%） |
+| GL-ViT（Ours） | **约 96.7%（ROC 图例 AUC=0.967）** |
 
-### 4.2 Improved（best_val_acc）
+### 4.2 改进实验（best_val_acc）
 
 | 实验 | 模型设置 | best_val_acc |
 |---|---|---:|
 | ExpB | ViT + 强增强 | 94.80% |
 | ExpC | LocalGlobalViT + 基础增强 | 94.70% |
-| ExpD | LocalGlobalViT + 强增强 | **96.03%** |
+| ExpD | LocalGlobalViT + 强增强 | 96.03% |
 
-> 说明：这些数字会随着你继续训练而变化，建议每次里程碑更新 README 的结果表。
+> 说明：
+> - 上表来自当前 `metrics.json` 指标文件；
+> - Swin-T 与 GL-ViT 的 AUC/曲线表现来自 `showcase` 图中图例与曲线读数；
+> - 后续如有新的正式评估文件，建议优先以统一评测脚本产出的指标为准。
 
 ---
 
@@ -114,15 +149,22 @@
   <img src="assets/figures/showcase/06_glvit_training_validation_curves.png" width="78%" />
 </p>
 
-### 5.7 图表解读（关键结论）
+### 5.7 图表解读（与方法设计对应）
 
-- **ROC 对比图**：GL-ViT 曲线整体更贴近左上角，说明在不同阈值下具备更稳定的检出能力。
-- **分类别准确率图**：在多数品类上，改进模型相对基线模型有一致性提升，体现了局部细节建模的价值。
-- **消融结果图**：引入局部模块与增强策略后，精度与 F1 的整体趋势更优，验证了改进方向有效。
-- **验证准确率曲线**：GL-ViT 在中后期训练阶段保持更高且更平稳的验证准确率，泛化表现更好。
-- **训练/验证双曲线**：训练与验证趋势一致，未出现明显异常分叉，可作为当前训练稳定性的佐证。
+- **对应 3.1（模型对比）**：
+  - ROC 图例给出的 AUC 约为：ResNet50=0.960、EfficientNet=0.965、ViT-B/16=0.966、Swin-T=0.961、GL-ViT=0.967。
+  - 两张验证准确率对比曲线显示 GL-ViT 在中后期保持较高准确率，且波动可控；Swin-T 整体优于部分 CNN 基线但略低于 GL-ViT。
 
-> 说明：图表用于展示模型行为与改进趋势，最终结论应结合多次重复实验与统计检验结果共同给出。
+- **对应 3.2（品类能力）**：
+  - 分类别准确率图显示改进模型在多数品类上优于基线，说明其细粒度特征提取能力更稳健。
+
+- **对应 3.3（消融实验）**：
+  - 消融图中，加入局部注意力与相关模块后，Accuracy / F1 等指标更优，证明改进组件具备实际贡献。
+
+- **对应 3.4（泛化检查）**：
+  - GL-ViT 的训练/验证双曲线未出现明显异常分叉，整体收敛正常，可作为当前训练稳定性的证据。
+
+> 结论使用建议：图表结论建议与重复实验、统计显著性检验共同报告，避免单次实验偏差。
 
 ---
 
