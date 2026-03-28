@@ -149,7 +149,19 @@
   <img src="assets/figures/showcase/06_glvit_training_validation_curves.png" width="78%" />
 </p>
 
-### 5.7 图表解读（与方法设计对应）
+### 5.7 多模型验证准确率曲线
+
+<p align="center">
+  <img src="assets/figures/showcase/07_validation_accuracy_multi_model_curve.png" width="78%" />
+</p>
+
+### 5.8 GL-ViT 训练损失与训练/验证准确率
+
+<p align="center">
+  <img src="assets/figures/showcase/08_glvit_training_validation_loss_accuracy.png" width="78%" />
+</p>
+
+### 5.9 图表解读（与方法设计对应）
 
 - **对应 3.1（模型对比）**：
   - ROC 图例给出的 AUC 约为：ResNet50=0.960、EfficientNet=0.965、ViT-B/16=0.966、Swin-T=0.961、GL-ViT=0.967。
@@ -163,6 +175,10 @@
 
 - **对应 3.4（泛化检查）**：
   - GL-ViT 的训练/验证双曲线未出现明显异常分叉，整体收敛正常，可作为当前训练稳定性的证据。
+
+- **对应新增训练过程图**：
+  - 多模型验证准确率曲线用于比较不同 backbone 在训练后期的稳定性与上限表现。
+  - GL-ViT 训练损失与训练/验证准确率联合图用于判断收敛质量与泛化间隙是否可控。
 
 > 结论使用建议：图表结论建议与重复实验、统计显著性检验共同报告，避免单次实验偏差。
 

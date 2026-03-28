@@ -90,13 +90,13 @@ def load_baseline_results():
         }
     else:
         # 尝试从实验B加载
-    expb_metrics = load_metrics("../checkpoints/improved/vit_b16_expB_metrics.json")
-    if expb_metrics:
+        expb_metrics = load_metrics("../checkpoints/improved/vit_b16_expB_metrics.json")
+        if expb_metrics:
             results['ViT-Base'] = {
-            'accuracy': expb_metrics.get('best_val_acc', 0.9480),
-            'f1': expb_metrics.get('f1_score', 0.8740),
+                'accuracy': expb_metrics.get('best_val_acc', 0.9480),
+                'f1': expb_metrics.get('f1_score', 0.8740),
                 'recall': expb_metrics.get('best_val_acc', 0.9480)
-        }
+            }
         else:
             results['ViT-Base'] = {'accuracy': 0.9681, 'f1': 0.7993, 'recall': 0.9681}
     

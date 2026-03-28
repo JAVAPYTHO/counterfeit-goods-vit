@@ -371,7 +371,7 @@ def plot_comparison_charts(results: List[Dict], output_dir: Path):
     
     bars = ax1.barh(names, overfitting_vals, color=colors_overfit, alpha=0.7, edgecolor='black', linewidth=1)
     ax1.set_xlabel('Overfitting Degree (Train Acc - Val Acc)', fontsize=12)
-        ax1.set_title('Overfitting Degree Comparison (Stable Period)', fontsize=14, fontweight='bold')
+    ax1.set_title('Overfitting Degree Comparison (Stable Period)', fontsize=14, fontweight='bold')
     ax1.axvline(x=0, color='black', linestyle='--', linewidth=1)
     ax1.grid(True, alpha=0.3, axis='x')
     for i, (bar, val) in enumerate(zip(bars, overfitting_vals)):
@@ -387,7 +387,7 @@ def plot_comparison_charts(results: List[Dict], output_dir: Path):
     ax2.plot([0, max_acc], [0, max_acc], 'r--', linewidth=2, label='Ideal Line (Train=Val)', alpha=0.5)
     ax2.set_xlabel('Stable Training Accuracy', fontsize=12)
     ax2.set_ylabel('Stable Validation Accuracy', fontsize=12)
-        ax2.set_title('Training vs Validation Accuracy (Stable Period)', fontsize=14, fontweight='bold')
+    ax2.set_title('Training vs Validation Accuracy (Stable Period)', fontsize=14, fontweight='bold')
     ax2.legend(bbox_to_anchor=(1.05, 1), loc='upper left', fontsize=9)
     ax2.grid(True, alpha=0.3)
     
