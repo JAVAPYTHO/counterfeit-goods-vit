@@ -1,10 +1,10 @@
 """
 改进ViT训练脚本
-支持实验A/B/C/D：
-- 实验A: 原生ViT + 基础增强
-- 实验B: 原生ViT + Mixup/CutMix + 强增强
-- 实验C: LocalGlobalViT + 局部注意力 + VCA（最优模型）
-- 实验D: LocalGlobalViT + Mixup/CutMix（最终最佳）
+支持实验A/B/C/D（与论文消融一致）：
+- 实验A: 原生ViT + 基础增强（基线）
+- 实验B: 原生ViT + Mixup/CutMix + 强增强（仅增强）
+- 实验C: GL-ViT(LocalGlobalViT) + 局部注意力 + VCA（仅结构改进）
+- 实验D: GL-ViT(LocalGlobalViT) + 强增强 + 对比损失（论文主模型）
 """
 import argparse
 import json
@@ -370,12 +370,23 @@ def parse_args():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     default_data_root = os.path.join(os.path.dirname(script_dir), "假冒")
     
-    parser = argparse.ArgumentParser(description="改进ViT训练脚本（实验A/B/C/D）")
+    parser = argparse.ArgumentParser(
+        description="GL-ViT 论文口径训练脚本（A/B/C/D 消融）",
+        formatter_class=argparse.RawTextHelpFormatter,
+        epilog=(
+            "论文口径默认值说明:\n"
+            "  - 实验A: 原生ViT + 基础增强, label_smoothing=0.0\n"
+            "  - 实验B: 原生ViT + 强增强(Mixup/CutMix), label_smoothing=0.1\n"
+            "  - 实验C: GL-ViT + 基础增强, label_smoothing=0.0\n"
+            "  - 实验D: GL-ViT + 强增强 + 对比损失(主模型), label_smoothing=0.1\n"
+            "  - 默认epochs=150\n"
+        ),
+    )
     parser.add_argument("--data-root", default=default_data_root, help="数据集根目录")
     parser.add_argument("--train-dir", default="train", help="训练子目录")
     parser.add_argument("--val-dir", default="test", help="验证/测试子目录")
     parser.add_argument("--experiment", default="D", choices=["A", "B", "C", "D"], help="实验类型（D为最终最佳模型）")
-    parser.add_argument("--epochs", type=int, default=50)
+    parser.add_argument("--epochs", type=int, default=150)
     parser.add_argument("--batch-size", type=int, default=None, help="批次大小（默认自动调整）")
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
@@ -385,13 +396,13 @@ def parse_args():
     parser.add_argument("--keep-ratio", type=float, default=0.25, help="局部token保留比例（实验C）")
     parser.add_argument("--local-blocks", type=int, default=2, help="局部注意力层数（实验C）")
     parser.add_argument("--num-workers", type=int, default=None, help="数据加载线程数")
-    parser.add_argument("--pretrained", action="store_true", help="使用ImageNet预训练权重")
+    parser.add_argument("--pretrained", action="store_true", default=True, help="使用ImageNet预训练权重（默认启用）")
     parser.add_argument("--use-amp", action="store_true", help="使用混合精度")
     parser.add_argument("--no-amp", action="store_true", help="强制关闭混合精度（覆盖自动设置）")
     parser.add_argument("--mixup-alpha", type=float, default=0.8, help="Mixup参数")
     parser.add_argument("--cutmix-alpha", type=float, default=1.0, help="CutMix参数")
-    parser.add_argument("--label-smoothing", type=float, default=0.0, help="标签平滑")
-    parser.add_argument("--use-contrastive-loss", action="store_true", help="使用对比损失（消融实验中默认不使用）")
+    parser.add_argument("--label-smoothing", type=float, default=None, help="标签平滑（默认按实验自动设置）")
+    parser.add_argument("--use-contrastive-loss", action="store_true", help="显式启用对比损失")
     parser.add_argument("--contrastive-weight", type=float, default=0.1, help="对比损失权重")
     parser.add_argument("--no-strong-aug", action="store_true", help="禁用强数据增强（覆盖实验默认设置）")
     parser.add_argument("--save-dir", default="../checkpoints/improved", help="保存目录")
@@ -483,11 +494,19 @@ def main():
     use_amp = args.use_amp and device.type == "cuda"
     pin_memory = device.type == "cuda"
     
-    # 数据增强配置（消融实验设计）
+    # 数据增强与损失配置（与论文消融实验一致）
     strong_aug = args.experiment in ["B", "D"] and not args.no_strong_aug
     use_mixup = args.experiment in ["B", "D"]
     use_cutmix = args.experiment in ["B", "D"]
-    use_contrastive = args.use_contrastive_loss
+
+    # 论文设定：仅D默认使用对比损失；其余实验默认关闭
+    use_contrastive = True if args.experiment == "D" else False
+    if args.use_contrastive_loss:
+        use_contrastive = True
+
+    # 论文设定：A/C标签平滑0.0；B/D标签平滑0.1（可被命令行覆盖）
+    if args.label_smoothing is None:
+        args.label_smoothing = 0.1 if args.experiment in ["B", "D"] else 0.0
     
     # 构建数据变换
     train_transform = build_transforms(args.image_size, is_train=True, strong_aug=strong_aug)
@@ -530,6 +549,7 @@ def main():
     print(f"\n[*] 数据集: 训练集={len(train_dataset)}, 验证集={len(val_dataset)}, 类别数={num_classes}")
     print(f"[*] 实验类型: {args.experiment}")
     print(f"[*] 数据增强: 强增强={strong_aug}, Mixup={use_mixup}, CutMix={use_cutmix}")
+    print(f"[*] 损失配置: label_smoothing={args.label_smoothing}, contrastive={use_contrastive}, contrastive_weight={args.contrastive_weight}")
     
     # 构建模型
     model = build_model(

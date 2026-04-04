@@ -1,6 +1,6 @@
 """
-使用最优参数训练脚本
-支持训练单个实验或所有实验（A/B/C）
+论文口径训练脚本（GL-ViT）
+支持训练单个实验或所有实验（A/B/C/D）
 """
 import argparse
 import os
@@ -99,7 +99,13 @@ def train_experiment(experiment: str, parallel: bool = False, **kwargs):
                 break
     
     print("=" * 80)
-    print(f"训练实验 {experiment}")
+    exp_desc = {
+        "A": "原生ViT + 基础增强（基线）",
+        "B": "原生ViT + 强增强（仅增强）",
+        "C": "GL-ViT + 基础增强（仅结构改进）",
+        "D": "GL-ViT + 强增强 + 对比损失（论文主模型）",
+    }
+    print(f"训练实验 {experiment}：{exp_desc.get(experiment, '')}")
     print("=" * 80)
     print(f"命令: {' '.join(cmd)}")
     print()
@@ -165,11 +171,11 @@ def train_all_experiments(parallel: bool = False, **kwargs):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="使用最优参数训练改进ViT模型",
+        description="使用论文口径参数训练 GL-ViT / ViT 消融实验",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 示例:
-  # 训练实验D（推荐，最终最佳模型）
+  # 训练实验D（论文主模型）
   python train_optimal.py
 
   # 训练所有实验（串行）
@@ -186,12 +192,12 @@ def main():
         "--experiment",
         default="D",
         choices=["A", "B", "C", "D"],
-        help="要训练的实验（默认: D，最终最佳模型）",
+        help="要训练的实验（默认: D，论文主模型）",
     )
     parser.add_argument(
         "--all",
         action="store_true",
-        help="训练所有实验（A/B/C）",
+        help="训练所有实验（A/B/C/D）",
     )
     parser.add_argument(
         "--parallel",
@@ -221,7 +227,7 @@ def main():
     
     # 快速模式优化
     if args.fast:
-        kwargs["epochs"] = args.epochs if args.epochs != 50 else 30  # 默认减少到30
+        kwargs["epochs"] = args.epochs if args.epochs != 150 else 30  # 默认从150降到30
         kwargs["batch_size"] = args.batch_size if args.batch_size else 24  # 增加batch_size
         kwargs["num_workers"] = args.num_workers if args.num_workers else 6  # 减少workers
         kwargs["early_stop_patience"] = 7  # 更激进的早停

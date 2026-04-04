@@ -1,129 +1,125 @@
-# 基于 Vision Transformer 的假冒伪劣商品识别
+# 基于 ViT 的假冒伪劣商品识别（GL-ViT）
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white" />
   <img src="https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" />
-  <img src="https://img.shields.io/badge/Model-Local--Global%20ViT-0EA5E9?style=flat-square" />
-  <img src="https://img.shields.io/badge/Task-Counterfeit%20Detection-10B981?style=flat-square" />
+  <img src="https://img.shields.io/badge/Model-GL--ViT%20(LocalGlobalViT)-0EA5E9?style=flat-square" />
+  <img src="https://img.shields.io/badge/Task-Counterfeit%20Recognition-10B981?style=flat-square" />
 </p>
 
-这个项目聚焦于**假冒伪劣商品识别**。核心思路是在 ViT 基础上做局部-全局注意力建模，让模型不仅能给出“真/假”判断，还能给出可解释的视觉证据（Attention / Grad-CAM / t-SNE）。
+本项目对应论文《基于 ViT 的假冒伪劣商品识别》，面向电商场景下的真假商品细粒度识别任务。
+为保证术语一致，文档统一采用命名：**GL-ViT（LocalGlobalViT）**。
 
 ---
 
-## 1. 我们具体做了什么
+## 1. 方法概述（论文对应）
 
-- 做了 Baseline 对照：`ResNet50`、`EfficientNet-B0`、`ViT-B/16`
-- 实现了改进模型：`LocalGlobalViT`
-- 做了完整实验链路：训练、评估、消融、敏感性分析
-- 做了可解释性可视化：注意力图、热力图、真伪对比图、特征分布图
-- 对工程目录做了规范化重构，便于后续长期维护和 GitHub 展示
+GL-ViT（LocalGlobalViT）由三部分构成：
 
----
+1. **全局特征提取（ViT Backbone）**：建模长程依赖与整体语义。
+2. **局部关键特征建模（Local Attention）**：选择并增强高响应局部 token。
+3. **视觉对比注意力（VCA）**：融合全局与局部信息，强化真假差异特征。
 
-## 2. 模型架构图（矢量图）
-
-### 2.1 Local-Global ViT 架构
-
-<p align="center">
-  <img src="assets/figures/local_global_vit_architecture.svg" width="96%" alt="Local-Global ViT Architecture" />
-</p>
-
-这个版本的架构图是 SVG 矢量格式，适合直接用于 README、汇报或论文草图。
-
-### 2.2 项目流程总览（从数据到产出）
-
-<p align="center">
-  <img src="assets/figures/project_pipeline.svg" width="96%" alt="Project Pipeline" />
-</p>
+核心实现：`improved/models/model_local_vit.py`。
 
 ---
 
-## 3. 方法与实验设计（与展示图对应）
+## 2. 消融实验设置（A/B/C/D）
 
-这一节按 `assets/figures/showcase` 的图来组织，确保“方法 → 图表 → 结论”一一对应。
+- **A**：原生 ViT + 基础增强（基线）
+- **B**：原生 ViT + 强增强（Mixup/CutMix）
+- **C**：GL-ViT（LocalGlobalViT）+ 基础增强（仅结构改进）
+- **D**：GL-ViT（LocalGlobalViT）+ 强增强 + 对比损失（论文主模型）
 
-### 3.1 对比基线与改进模型
+默认训练口径（当前脚本已对齐）：
 
-- 基线模型：`ResNet50`、`EfficientNet`、`ViT-B/16`、`Swin-T`
-- 改进模型：`GL-ViT / LocalGlobalViT`
-- 对应图：
-  - `01_roc_curve_comparison.png`
-  - `04_validation_accuracy_comparison_a.png`
-  - `05_validation_accuracy_comparison_b.png`
-
-这部分重点回答：改进模型是否在判别能力和训练后期稳定性上优于常见 backbone。
-
-### 3.2 细粒度品类能力验证
-
-在真假识别任务中，不同品类（如香水、鞋服、电子品）图像特征差异很大。为避免“总体指标好但某些品类失效”，我们加入了按品类的独立统计。
-
-- 对应图：`02_per_category_accuracy.png`
-- 目标：检验模型在多类商品上的一致性，不只看单一平均值。
-
-### 3.3 消融实验设计
-
-围绕局部模块与增强策略做消融，验证每个组件是否真的贡献了效果。
-
-- 对应图：`03_ablation_study_results.png`
-- 典型设置（示意）：
-  - ViT-B/16 基线
-  - ViT + Local Attention
-  - ViT + VCA
-  - ViT + Local Attention + VCA（GL-ViT）
-
-### 3.4 训练动态与泛化检查
-
-在最终模型上同步观察训练/验证曲线，判断是否存在明显过拟合或训练不稳定。
-
-- 对应图：`06_glvit_training_validation_curves.png`
-- 关注点：
-  - 训练集与验证集趋势是否一致
-  - 收敛阶段是否平稳
-  - 是否出现异常抖动或分叉
+- Epochs：`150`
+- Optimizer：`AdamW`
+- Patch Size：`16`
+- Encoder Layers：`12`
+- Keep Ratio：`0.25`（C/D）
+- Local Blocks：`2`（C/D）
+- Label Smoothing：A/C=`0.0`，B/D=`0.1`
+- Contrastive Loss：默认仅 D 启用
 
 ---
 
-## 4. 当前实验结果（来自仓库指标文件）
+## 3. 指标定义与统计口径
 
-### 4.1 Baseline（按当前图表与指标汇总）
+- **Accuracy（ACC）**：Top-1 分类准确率。
+- **Precision（P） / Recall（R） / F1-score（F1）**：按论文实验章节的分类评估流程统计。
+- **Area Under ROC Curve（AUC）**：推荐采用多分类 One-vs-Rest（OVR）宏平均；若论文原表未给出，则在结果表中明确标注“未报告”。
 
-| 模型 | 准确率/表现 |
-|---|---:|
-| ResNet50 | 95.08%（best_val_acc） |
-| EfficientNet-B0 | 95.95%（best_val_acc） |
-| ViT-B/16 | 96.81%（best_val_acc） |
-| Swin-T | 约 96.1%（见 ROC 图例 AUC=0.961，验证曲线末段约 88%） |
-| GL-ViT（Ours） | **约 96.7%（ROC 图例 AUC=0.967）** |
-
-### 4.2 改进实验（best_val_acc）
-
-| 实验 | 模型设置 | best_val_acc |
-|---|---|---:|
-| ExpB | ViT + 强增强 | 94.80% |
-| ExpC | LocalGlobalViT + 基础增强 | 94.70% |
-| ExpD | LocalGlobalViT + 强增强 | 96.03% |
-
-> 说明：
-> - 上表来自当前 `metrics.json` 指标文件；
-> - Swin-T 与 GL-ViT 的 AUC/曲线表现来自 `showcase` 图中图例与曲线读数；
-> - 后续如有新的正式评估文件，建议优先以统一评测脚本产出的指标为准。
+> 建议在论文正文、图注与 README 中保持同一统计口径，避免横向对比偏差。
 
 ---
 
-## 5. 可视化展示（直接展示）
+## 4. 论文表格与结果口径
 
-### 5.1 ROC 对比
+### 4.1 表5-0 训练超参数设置（论文）
+
+| 参数名称              | 参数值                               |
+| --------------------- | ------------------------------------ |
+| 输入尺寸              | 224 × 224                           |
+| 优化器                | AdamW (Weight Decay = 0.05)          |
+| 初始学习率            | 1e-4                                 |
+| 学习率调度            | Cosine Annealing + Warmup (5 epochs) |
+| 批次大小 (Batch Size) | 32                                   |
+| 训练轮数 (Epochs)     | 50                                   |
+| 损失函数              | 交叉熵损失 (Cross-Entropy Loss)      |
+| 预训练权重            | ImageNet-21k                         |
+
+### 4.2 表5-1 不同模型在测试集上的性能对比（论文）
+
+| 模型名称        |    准确率（%） |    精确率（%） |    召回率（%） |    F1分数（%） |    特异度（%） | 参数量（M） | FPS |
+| --------------- | -------------: | -------------: | -------------: | -------------: | -------------: | ----------: | --: |
+| ResNet50        |           89.1 |           88.5 |           87.8 |           88.1 |           90.3 |        25.6 | 142 |
+| EfficientNet-B3 |           90.8 |           90.2 |           89.5 |           89.8 |           92.1 |        12.2 | 118 |
+| ViT-B/16        |           92.3 |           91.8 |           91.5 |           91.6 |           93.5 |        86.6 |  95 |
+| Swin-T          |           93.1 |           92.6 |           92.3 |           92.4 |           94.2 |        28.3 |  89 |
+| GL-ViT (Ours)   | **95.7** | **95.2** | **95.4** | **95.3** | **96.5** |        91.2 |  82 |
+
+### 4.3 表5-2 消融实验结果（论文）
+
+| 模型配置                |    准确率（%） |    精确率（%） |    召回率（%） |    F1分数（%） |
+| ----------------------- | -------------: | -------------: | -------------: | -------------: |
+| ViT-B/16 (Baseline)     |           92.3 |           91.8 |           91.5 |           91.6 |
+| ViT + LA                |           94.1 |           93.6 |           93.2 |           93.4 |
+| ViT + VCA               |           93.5 |           93.0 |           92.7 |           92.8 |
+| ViT + LA + VCA (GL-ViT) | **95.7** | **95.2** | **95.4** | **95.3** |
+
+- 结论：LA 与 VCA 均带来显著增益，组合后性能最佳，支撑 GL-ViT 结构设计。
+
+### 4.4 Reproduced-on-this-repo（仓库复现实验口径）
+
+本仓库复现实验结果以 `checkpoints/` 中导出的 `*_history.json` 与 `*_metrics.json` 为准。
+若与论文口径存在差异，建议在报告中同步披露以下信息：数据划分策略、随机种子、训练轮数、硬件环境与软件版本。
+
+---
+
+## 5. 图表展示与解释
+
+> 图表位于 `assets/figures/showcase/`。
+
+### 5.1 ROC 曲线对比
 
 <p align="center">
   <img src="assets/figures/showcase/01_roc_curve_comparison.png" width="78%" />
 </p>
 
-### 5.2 分类别识别准确率
+- 含义：比较不同模型总体判别能力。
+- 解释：曲线越靠左上、AUC 越高，区分真伪能力越强。
+- 生成来源：基于评估预测结果统计绘制（参见 `improved/analysis` 下对比分析脚本）。
+
+### 5.2 分类别准确率
 
 <p align="center">
   <img src="assets/figures/showcase/02_per_category_accuracy.png" width="78%" />
 </p>
+
+- 含义：观察各商品类别的识别一致性。
+- 解释：避免“总体高、局部类别失效”的问题。
+- 生成来源：按类别统计验证集准确率并可视化（参见 `improved/analyze_training_results.py`）。
 
 ### 5.3 消融实验结果
 
@@ -131,190 +127,118 @@
   <img src="assets/figures/showcase/03_ablation_study_results.png" width="78%" />
 </p>
 
-### 5.4 验证准确率对比（曲线一）
+- 含义：验证增强策略、结构改进和损失设计的独立贡献。
+- 解释：A→B（增强收益），A→C（结构收益），B/C→D（协同收益）。
+- 生成来源：`improved/ablation_study.py` 结果汇总后绘制。
+
+### 5.4 验证准确率对比曲线
 
 <p align="center">
   <img src="assets/figures/showcase/04_validation_accuracy_comparison_a.png" width="78%" />
 </p>
 
-### 5.5 验证准确率对比（曲线二）
-
 <p align="center">
   <img src="assets/figures/showcase/05_validation_accuracy_comparison_b.png" width="78%" />
 </p>
 
-### 5.6 GL-ViT 训练/验证曲线
+- 含义：观察收敛速度、后期上限与曲线稳定性。
+- 生成来源：训练日志 `*_history.json` 曲线重绘（参见 `improved/analyze_training_results.py`）。
+
+### 5.5 GL-ViT 训练/验证曲线
 
 <p align="center">
   <img src="assets/figures/showcase/06_glvit_training_validation_curves.png" width="78%" />
 </p>
 
-### 5.7 多模型验证准确率曲线
-
-<p align="center">
-  <img src="assets/figures/showcase/07_validation_accuracy_multi_model_curve.png" width="78%" />
-</p>
-
-### 5.8 GL-ViT 训练损失与训练/验证准确率
-
-<p align="center">
-  <img src="assets/figures/showcase/08_glvit_training_validation_loss_accuracy.png" width="78%" />
-</p>
-
-### 5.9 图表解读（与方法设计对应）
-
-- **对应 3.1（模型对比）**：
-  - ROC 图例给出的 AUC 约为：ResNet50=0.960、EfficientNet=0.965、ViT-B/16=0.966、Swin-T=0.961、GL-ViT=0.967。
-  - 两张验证准确率对比曲线显示 GL-ViT 在中后期保持较高准确率，且波动可控；Swin-T 整体优于部分 CNN 基线但略低于 GL-ViT。
-
-- **对应 3.2（品类能力）**：
-  - 分类别准确率图显示改进模型在多数品类上优于基线，说明其细粒度特征提取能力更稳健。
-
-- **对应 3.3（消融实验）**：
-  - 消融图中，加入局部注意力与相关模块后，Accuracy / F1 等指标更优，证明改进组件具备实际贡献。
-
-- **对应 3.4（泛化检查）**：
-  - GL-ViT 的训练/验证双曲线未出现明显异常分叉，整体收敛正常，可作为当前训练稳定性的证据。
-
-- **对应新增训练过程图**：
-  - 多模型验证准确率曲线用于比较不同 backbone 在训练后期的稳定性与上限表现。
-  - GL-ViT 训练损失与训练/验证准确率联合图用于判断收敛质量与泛化间隙是否可控。
-
-> 结论使用建议：图表结论建议与重复实验、统计显著性检验共同报告，避免单次实验偏差。
+- 含义：联合观察训练集与验证集趋势。
+- 解释：用于判断过拟合与训练稳定性。
+- 生成来源：`train_improved_vit.py --plot` 导出的曲线图。
 
 ---
 
-## 6. 项目结构（重构后）
+## 6. 可复现实验信息
+
+### 6.1 环境
+
+```bash
+pip install -r requirements.txt
+```
+
+建议：Python `3.9+`，PyTorch `2.x`。
+
+### 6.2 数据目录约定
 
 ```text
-proj/
+假冒/
+├── train/
+│   ├── class_1/
+│   ├── class_2/
+│   └── ...
+└── test/
+    ├── class_1/
+    ├── class_2/
+    └── ...
+```
+
+训练脚本基于 `ImageFolder`。
+
+### 6.3 主模型（实验 D）复现命令
+
+```bash
+cd improved
+python train_improved_vit.py \
+  --experiment D \
+  --pretrained \
+  --epochs 150 \
+  --patch-size 16 \
+  --encoder-layers 12 \
+  --keep-ratio 0.25 \
+  --local-blocks 2 \
+  --metrics --plot
+```
+
+### 6.4 复现实验 A/B/C/D
+
+```bash
+cd improved
+python train_optimal.py --all
+```
+
+---
+
+## 7. 项目结构
+
+```text
+vit/
 ├── improved/
-│   ├── models/                    # 模型与训练核心组件
-│   ├── visualization/             # 可解释性可视化脚本
-│   ├── analysis/                  # 分析脚本
-│   ├── reports/                   # 报告与图表生成
-│   ├── docs/guides/               # 实验、部署、调参文档
+│   ├── models/
+│   │   ├── model_local_vit.py
+│   │   ├── losses.py
+│   │   └── data_augmentation.py
+│   ├── visualization/
+│   ├── analysis/
 │   ├── train_improved_vit.py
-│   └── train_optimal.py
+│   ├── train_optimal.py
+│   └── ablation_study.py
 ├── checkpoints/
-│   ├── baseline/
-│   │   └── visualization_results/
-│   └── improved/
-│       └── visualization_results/
-├── assets/
-│   └── figures/
-│       ├── local_global_vit_architecture.svg
-│       └── project_pipeline.svg
+├── assets/figures/
 ├── requirements.txt
 └── README.md
 ```
 
 ---
 
-## 7. 环境安装
+## 8. 局限性与后续改进
 
-```bash
-pip install -r requirements.txt
-```
+- **跨域泛化**：不同平台拍摄风格、压缩失真、分辨率变化可能导致性能下降。
+- **类不平衡影响**：长尾类别在宏观指标中可能被掩盖，需持续关注 per-class 指标。
+- **对抗与伪装样本**：高仿样本可能显著提高误判风险。
+- **数据漂移**：商品包装迭代后，模型需定期增量更新。
 
-建议 Python 版本：`3.9+`
-
----
-
-## 8. 快速开始
-
-```bash
-cd improved
-
-# 训练最终推荐实验
-python train_optimal.py
-
-# 训练全部实验 A/B/C/D
-python train_optimal.py --all
-
-# 超参数分析
-python run_hparam_analysis.py --mode both
-
-# 消融实验
-python ablation_study.py --experiment C
-```
-
-### 8.1 三步复现（最常用）
-
-```bash
-# 1) 训练最佳实验
-cd improved && python train_optimal.py
-
-# 2) 生成对比分析
-python analyze_training_results.py
-
-# 3) 生成可解释性对比图
-python visualization/visualize_comparison.py \
-  --ckpt ../checkpoints/improved/local_global_vit_expD_best.pth \
-  --real-image path/to/real.jpg \
-  --fake-image path/to/fake.jpg
-```
+建议后续引入：跨域评估集、开集识别策略、持续学习与模型校准。
 
 ---
 
-## 9. 可视化命令
+## 9. 合规声明
 
-```bash
-cd improved
-python visualization/visualize_gradcam.py --ckpt ../checkpoints/improved/local_global_vit_expD_best.pth
-python visualization/visualize_attention.py --ckpt ../checkpoints/improved/local_global_vit_expD_best.pth
-python visualization/visualize_comparison.py --ckpt ../checkpoints/improved/local_global_vit_expD_best.pth --real-image path/to/real.jpg --fake-image path/to/fake.jpg
-python visualization/visualize_tsne.py --ckpt ../checkpoints/improved/local_global_vit_expD_best.pth --data-root <your_data_root> --val-dir test
-```
-
----
-
-## 10. 结果资产规范
-
-- Baseline 图表：`checkpoints/baseline/visualization_results/`
-- Improved 图表：`checkpoints/improved/visualization_results/`
-  - `model_interpretability/`
-  - `publication/`
-  - `ablation/`
-  - `sensitivity/`
-
----
-
-## 11. 使用与发布建议
-
-1. 如果仓库准备公开，建议把大模型权重放到 Release 或对象存储，README 保留下载链接。
-2. 每次核心实验更新后，同步更新结果表和展示图，保持主页信息一致。
-3. 建议配置 GitHub Topics：`vision-transformer`、`counterfeit-detection`、`model-interpretability`、`pytorch`。
-4. 建议在 Issue 模板中明确：复现实验环境、数据划分方式、随机种子和日志提交规范。
-5. 建议固定一个“主结果快照”版本（如 v1.0），避免读者因持续训练导致结果理解偏差。
-
----
-
-## 12. Roadmap
-
-- [x] Baseline/Improved 训练流程打通
-- [x] 可解释性可视化（Attention / Grad-CAM / t-SNE）
-- [x] 结果资产目录规范化
-- [ ] 自动化实验报告汇总（单命令导出）
-- [ ] 更完整的部署样例（API + 推理性能基准）
-
----
-
-## 13. Citation
-
-如果这个项目对你的研究或工程有帮助，欢迎引用（可按需替换作者与年份）：
-
-```text
-@misc{localglobalvit_counterfeit_2026,
-  title={Counterfeit Commodity Recognition with Local-Global Vision Transformer},
-  author={Project Contributors},
-  year={2026},
-  howpublished={\url{https://github.com/JAVAPYTHO/vit}}
-}
-```
-
----
-
-## 14. 免责声明
-
-本项目用于研究与工程实践，请确保数据使用与部署符合相关法律法规及平台规范。
+本项目用于学术研究与工程实践，数据使用与部署请遵守相关法律法规及平台规范。

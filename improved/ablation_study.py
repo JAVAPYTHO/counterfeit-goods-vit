@@ -1,6 +1,6 @@
 """
-消融实验自动化脚本
-系统化测试各个组件的贡献
+论文口径消融实验自动化脚本（GL-ViT）
+系统化测试各组件对真假商品细粒度识别的贡献
 """
 import argparse
 import os
@@ -252,7 +252,7 @@ class AblationStudy:
     def run_ablation_study(self, ablation_configs: List[Tuple[str, Dict]]):
         """运行消融实验"""
         print("\n" + "="*80)
-        print("开始消融实验")
+        print("开始消融实验（论文口径）")
         print("="*80)
         print(f"总共 {len(ablation_configs)} 个实验")
         print("="*80)
@@ -306,7 +306,7 @@ class AblationStudy:
 
 
 def get_ablation_configs_for_experiment_c() -> List[Tuple[str, Dict]]:
-    """获取实验C/D的消融实验配置（LocalGlobalViT 最终模型的完整消融）"""
+    """获取实验C/D的消融实验配置（围绕论文GL-ViT主线的完整消融）"""
     configs = []
     
     # 基线：完整配置
@@ -348,9 +348,9 @@ def get_ablation_configs_for_experiment_c() -> List[Tuple[str, Dict]]:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="消融实验自动化脚本")
+    parser = argparse.ArgumentParser(description="论文口径消融实验自动化脚本（GL-ViT）")
     parser.add_argument("--config", type=str, default=None, help="基础实验配置文件路径（YAML）")
-    parser.add_argument("--experiment", type=str, default="D", choices=["A", "B", "C", "D"], help="实验类型（D为最终最佳模型）")
+    parser.add_argument("--experiment", type=str, default="D", choices=["A", "B", "C", "D"], help="实验类型（D为论文主模型）")
     parser.add_argument("--output-dir", type=str, default="../checkpoints/improved/ablation", help="结果输出目录")
     parser.add_argument("--quick", action="store_true", help="快速模式（减少实验数量）")
     args = parser.parse_args()
