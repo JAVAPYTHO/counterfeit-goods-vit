@@ -1,5 +1,7 @@
 # Improved模型运行指南
 
+> **口径提醒**：本文示例命令中的 `--epochs 50`、`--lr 3e-4` 属于早期示例参数。`experiment_config.py` 中默认配置为 150 epochs（A/B 2e-4、C 1.5e-4、D 3e-4），论文表 5-0 为 50 epochs / 1e-4。报告与写作时请注明采用哪一套口径，完整差异见根目录 `README.md` 第 4.5 节。
+
 ## 快速开始
 
 ### 1. 运行单个实验
@@ -74,14 +76,16 @@ python analyze_training_results.py
 ### 对比分析文件：
 - `experiments_comparison.png` - 所有实验的对比图
 
+> **注意**：上述文件是训练运行产物。仓库 `checkpoints/` 目前仅含 `.gitkeep`，**未提交任何 `*_metrics.json` 或权重文件**，所以根 README 表 5-1 / 5-2 的指标不能当作“仓库内可验证的复现结果”。
+
 ## 参数说明
 
 ### 常用参数：
-- `--experiment`: 实验类型 (A/B/C)
-- `--epochs`: 训练轮数（默认50）
+- `--experiment`: 实验类型 (A/B/C/D)
+- `--epochs`: 训练轮数（示例常用 50；配置驱动时默认 150，见 `experiment_config.py`）
 - `--batch-size`: 批次大小（默认自动调整）
-- `--lr`: 学习率（默认3e-4）
-- `--pretrained`: 使用ImageNet预训练权重
+- `--lr`: 学习率（示例常用 3e-4；配置为 A/B 2e-4、C 1.5e-4、D 3e-4）
+- `--pretrained`: 使用ImageNet预训练权重（代码实际加载 `ViT_B_16_Weights.IMAGENET1K_V1`，即 ImageNet-1k）
 - `--use-amp`: 使用混合精度训练
 - `--metrics`: 计算详细指标（F1, AUC等）
 - `--plot`: 生成可视化图表
@@ -162,4 +166,3 @@ python visualization/visualize_comparison.py --ckpt ../checkpoints/improved/loca
 ```bash
 python visualization/visualize_tsne.py --ckpt ../checkpoints/improved/local_global_vit_expC_best.pth --data-root ../假冒 --val-dir test
 ```
-
