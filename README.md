@@ -14,7 +14,7 @@
 
 ## 1. 方法概述（论文对应）
 
-GL-ViT（LocalGlobalViT）由三部分构成：
+GL-ViT（LocalGlobalViT）由三部分组成：
 
 1. **全局特征提取（ViT Backbone）**：建模长程依赖与整体语义。
 2. **局部关键特征建模（Local Attention）**：选择并增强高响应局部 token。
@@ -93,7 +93,18 @@ GL-ViT（LocalGlobalViT）由三部分构成：
 ### 4.4 Reproduced-on-this-repo（仓库复现实验口径）
 
 本仓库复现实验结果以 `checkpoints/` 中导出的 `*_history.json` 与 `*_metrics.json` 为准。
-若与论文口径存在差异，建议在报告中同步披露以下信息：数据划分策略、随机种子、训练轮数、硬件环境与软件版本。
+注意：当前仓库的 `checkpoints/` 仅含 `.gitkeep` 占位，并未提交任何 `*_metrics.json`，因此表 5-1 / 5-2 的指标属**论文实验口径**，不建议表述为“仓库复现指标”。若与论文口径存在差异，建议在报告中同步披露：数据划分策略、随机种子、训练轮数、硬件环境与软件版本。
+
+### 4.5 代码与论文口径差异（重要）
+
+| 项目 | 论文表 5-0 | 仓库代码实际实现 | 说明 |
+| --- | --- | --- | --- |
+| 预训练权重 | ImageNet-21k | `ViT_B_16_Weights.IMAGENET1K_V1`（ImageNet-1k），见 `improved/models/model_local_vit.py` | 两者不一致，引用时请统一表述，以避免“21k 权重从哪来”这类追问 |
+| 训练轮数 | 50 epochs | 150 epochs（`experiment_config.py` 默认） | 复现时为保证收敛放宽轮数 |
+| 初始学习率 | 1e-4 | A/B=2e-4，C=1.5e-4，D=3e-4 | 同上，属复现口径而非论文定稿口径 |
+| 结果文件 | 表 5-1 / 5-2 | `checkpoints/` 仅含 `.gitkeep` | 仓库不提供可复现的指标文件，指标引用请注明“论文口径” |
+
+> 自查方法：读 `improved/models/model_local_vit.py` 中 `vit_b_16(weights=...)` 的取值，与 `improved/experiment_config.py` 中 `get_default_configs()` 的 `epochs / lr`，即可核对上表。
 
 ---
 
@@ -234,7 +245,6 @@ vit/
 - **类不平衡影响**：长尾类别在宏观指标中可能被掩盖，需持续关注 per-class 指标。
 - **对抗与伪装样本**：高仿样本可能显著提高误判风险。
 - **数据漂移**：商品包装迭代后，模型需定期增量更新。
-
 
 ## 9. 合规声明
 
